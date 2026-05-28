@@ -1,0 +1,23 @@
+/* ─── Scroll-triggered reveal animation ─── */
+
+/* Hidden initial state — only applied to off-screen elements by JS */
+.reveal {
+  opacity: 0;
+}
+
+@keyframes fadeUpReveal {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+/* Fired by IntersectionObserver — uses animation so existing transitions are unaffected */
+.reveal.revealed {
+  animation: fadeUpReveal 0.6s ease-out both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+/* Respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .reveal          { opacity: 1 !important; }
+  .reveal.revealed { animation: none !important; }
+}

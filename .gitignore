@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editor directories
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Logs
+*.log
+npm-debug.log*
+
+# Node (from any local tooling / test runners)
+node_modules/
+package-lock.json
+package.json
+
+# OS temp files
+Thumbs.db
+ehthumbs.db
+Desktop.ini

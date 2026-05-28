@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wander With Suzy — Stories From Every Corner of the World</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="scroll-anim.css">
+
+  <style>
+    /* ─── Reset & Tokens ─── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --cream:       #FFF8F0;
+      --coral:       #FF6B6B;
+      --coral-dark:  #E85555;
+      --forest:      #2D6A4F;
+      --forest-mid:  #40916C;
+      --text:        #1A1A1A;
+      --text-mid:    #555;
+      --text-light:  #999;
+      --white:       #FFFFFF;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    img { display: block; max-width: 100%; }
+    a   { text-decoration: none; }
+
+
+    /* ─── Navigation ─── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 9000;
+      height: 68px;
+      background: rgba(255,248,240,0.93);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255,107,107,0.14);
+      padding: 0 6%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-brand {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.2rem;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .nav-brand em { color: var(--coral); font-style: italic; }
+
+    .nav-links {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 2.25rem;
+    }
+    .nav-links a {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      letter-spacing: 0.02em;
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--coral); }
+
+    .nav-links .nav-pill {
+      background: var(--coral);
+      color: #fff !important;
+      padding: .45rem 1.35rem;
+      border-radius: 50px;
+      transition: background .2s, transform .2s !important;
+    }
+    .nav-links .nav-pill:hover {
+      background: var(--coral-dark) !important;
+      transform: translateY(-1px);
+    }
+
+    /* Hamburger */
+    .nav-ham {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .nav-ham span {
+      display: block;
+      width: 24px;
+      height: 2px;
+      background: var(--text);
+      border-radius: 2px;
+      transition: all .3s;
+    }
+
+
+    /* ─── Hero ─── */
+    #hero {
+      min-height: calc(100vh - 68px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4rem 6% 7rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-blob {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .blob-1 {
+      width: 750px; height: 750px;
+      top: -250px; right: -200px;
+      background: radial-gradient(circle, rgba(255,107,107,.07) 0%, transparent 65%);
+    }
+    .blob-2 {
+      width: 500px; height: 500px;
+      bottom: -120px; left: -100px;
+      background: radial-gradient(circle, rgba(45,106,79,.07) 0%, transparent 65%);
+    }
+    .blob-3 {
+      width: 280px; height: 280px;
+      top: 30%; left: 3%;
+      background: radial-gradient(circle, rgba(255,107,107,.05) 0%, transparent 65%);
+    }
+
+    .hero-inner { position: relative; z-index: 1; max-width: 820px; }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: .625rem;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--coral);
+      margin-bottom: 1.75rem;
+    }
+    .hero-eyebrow::before,
+    .hero-eyebrow::after {
+      content: '';
+      display: block;
+      width: 28px;
+      height: 1px;
+      background: var(--coral);
+      opacity: .5;
+    }
+
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(3.8rem, 9.5vw, 7.5rem);
+      line-height: 1.04;
+      letter-spacing: -.025em;
+      margin-bottom: 1.75rem;
+    }
+    .hero-title em { color: var(--coral); font-style: italic; }
+
+    .hero-tagline {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--text-mid);
+      font-weight: 300;
+      line-height: 1.85;
+      max-width: 440px;
+      margin: 0 auto 2.75rem;
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-solid {
+      display: inline-block;
+      padding: .875rem 2.5rem;
+      background: var(--coral);
+      color: #fff;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: .875rem;
+      letter-spacing: .04em;
+      transition: transform .2s, box-shadow .2s, background .2s;
+    }
+    .btn-solid:hover {
+      background: var(--coral-dark);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(255,107,107,.38);
+    }
+
+    .btn-ghost {
+      display: inline-block;
+      padding: .875rem 2.5rem;
+      border: 2px solid rgba(0,0,0,.14);
+      color: var(--text);
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: .875rem;
+      letter-spacing: .04em;
+      transition: border-color .2s, color .2s, transform .2s;
+    }
+    .btn-ghost:hover {
+      border-color: var(--forest);
+      color: var(--forest);
+      transform: translateY(-3px);
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .4rem;
+      z-index: 1;
+    }
+    .scroll-hint-text {
+      font-size: .62rem;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--text-light);
+    }
+    .scroll-hint-line {
+      width: 1px;
+      height: 46px;
+      background: linear-gradient(to bottom, var(--coral), transparent);
+      animation: dropLine 2s ease-in-out infinite;
+    }
+    @keyframes dropLine {
+      0%   { transform: scaleY(0); transform-origin: top; opacity: 0; }
+      40%  { opacity: 1; }
+      100% { transform: scaleY(1); transform-origin: top; opacity: 0; }
+    }
+
+
+    /* ─── Stats Strip ─── */
+    .stats-strip {
+      background: var(--forest);
+      padding: 2.5rem 6%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .stat {
+      text-align: center;
+      color: #fff;
+      padding: .5rem;
+      border-right: 1px solid rgba(255,255,255,.1);
+    }
+    .stat:last-child { border-right: none; }
+
+    .stat-n {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.75rem;
+      font-weight: 700;
+      display: block;
+      line-height: 1;
+      margin-bottom: .4rem;
+    }
+    .stat-l {
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      opacity: .65;
+    }
+
+
+    /* ─── Shared section header ─── */
+    .sec-head {
+      text-align: center;
+      margin-bottom: 3.5rem;
+    }
+    .sec-eye {
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--coral);
+      margin-bottom: .75rem;
+    }
+    .sec-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      letter-spacing: -.01em;
+      margin-bottom: 1rem;
+    }
+    .sec-sub {
+      font-size: .975rem;
+      color: var(--text-mid);
+      max-width: 480px;
+      margin: 0 auto;
+      font-weight: 300;
+      line-height: 1.85;
+    }
+
+
+    /* ─── Map Section ─── */
+    #map-section {
+      padding: 6rem 6%;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: .625rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 1.75rem;
+    }
+
+    .filter-btn {
+      padding: .5rem 1.5rem;
+      border: 2px solid var(--coral);
+      border-radius: 50px;
+      background: transparent;
+      color: var(--coral);
+      font-family: 'Inter', sans-serif;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .filter-btn:hover,
+    .filter-btn.active {
+      background: var(--coral);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(255,107,107,.3);
+    }
+
+    #map {
+      height: 540px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.11), 0 0 0 1px rgba(0,0,0,.04);
+    }
+
+    /* Custom marker animations */
+    @keyframes pulse {
+      0%   { transform: translate(-50%,-50%) scale(1); opacity: .65; }
+      70%  { transform: translate(-50%,-50%) scale(2.6); opacity: 0; }
+      100% { transform: translate(-50%,-50%) scale(1); opacity: 0; }
+    }
+
+    @keyframes pinDropIn {
+      0%   { opacity: 0; transform: translateY(-20px) scale(0.55); }
+      55%  { opacity: 1; transform: translateY(5px)   scale(1.12); }
+      78%  {             transform: translateY(-3px)  scale(0.96); }
+      100% { opacity: 1; transform: translateY(0)     scale(1);    }
+    }
+
+    .m-wrap {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      animation: pinDropIn 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation-delay: var(--pin-delay, 0ms);
+    }
+    .m-pulse {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      animation: pulse 2.4s ease-out infinite;
+    }
+    .m-dot {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25);
+      transition: transform .2s;
+    }
+    .m-wrap:hover .m-dot { transform: translate(-50%,-50%) scale(1.35); }
+
+    /* Cluster badge */
+    .cluster-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--coral);
+      border: 3px solid #fff;
+      box-shadow: 0 2px 12px rgba(255,107,107,.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: transform .15s;
+    }
+    .cluster-icon:hover { transform: scale(1.18); }
+
+    /* Leaflet popup overrides */
+    .leaflet-popup-content-wrapper {
+      padding: 0 !important;
+      border-radius: 16px !important;
+      overflow: hidden;
+      box-shadow:
+        0 8px 24px rgba(0,0,0,.13),
+        0 2px 6px  rgba(0,0,0,.07) !important;
+      border: none !important;
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 272px !important;
+    }
+    .leaflet-popup-tip-container { margin-top: -1px; }
+
+    /* Close button — coral circle with white × */
+    .leaflet-popup-close-button {
+      position: absolute !important;
+      top: 10px !important;
+      right: 10px !important;
+      width: 26px !important;
+      height: 26px !important;
+      padding: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background: var(--coral) !important;
+      color: #fff !important;
+      border-radius: 50% !important;
+      font: 700 13px/1 'Inter', sans-serif !important;
+      text-decoration: none !important;
+      box-shadow: 0 2px 8px rgba(255,107,107,.45) !important;
+      transition: transform .15s, background .15s !important;
+    }
+    .leaflet-popup-close-button:hover {
+      background: var(--coral-dark) !important;
+      color: #fff !important;
+      transform: scale(1.12) !important;
+    }
+
+    /* Popup card contents */
+    .pc-img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      display: block;
+      border-radius: 14px 14px 0 0;
+    }
+    .pc-body {
+      padding: 1rem 1.125rem 1.25rem;
+      background: #fff;
+    }
+    .pc-place {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--text);
+      margin-bottom: .45rem;
+    }
+    .pc-desc {
+      font-size: .775rem;
+      color: var(--text-mid);
+      line-height: 1.65;
+      font-weight: 300;
+      margin-bottom: .875rem;
+    }
+    .pc-link {
+      display: inline-block;
+      color: var(--coral);
+      font-weight: 700;
+      font-size: .8rem;
+      letter-spacing: .01em;
+      transition: letter-spacing .18s;
+    }
+    .pc-link:hover { letter-spacing: .04em; }
+
+
+    /* ─── Blog Section ─── */
+    #blog {
+      background: #fff;
+      padding: 6rem 6%;
+    }
+    .blog-inner { max-width: 1300px; margin: 0 auto; }
+
+    .blog-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+    }
+
+    .blog-card {
+      background: var(--cream);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform .3s cubic-bezier(.25,.8,.25,1), box-shadow .3s;
+    }
+    .blog-card:hover {
+      transform: translateY(-9px);
+      box-shadow: 0 22px 55px rgba(0,0,0,.1);
+    }
+
+    .bc-thumb {
+      height: 230px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .bc-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform .5s cubic-bezier(.25,.8,.25,1);
+    }
+    .blog-card:hover .bc-img { transform: scale(1.07); }
+
+    .bc-body {
+      padding: 1.625rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .bc-cat {
+      font-size: .67rem;
+      font-weight: 700;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--coral);
+      margin-bottom: .55rem;
+    }
+    .bc-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.18rem;
+      line-height: 1.45;
+      margin-bottom: .55rem;
+      color: var(--text);
+    }
+    .bc-meta {
+      font-size: .73rem;
+      color: var(--text-light);
+      margin-bottom: .875rem;
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+    }
+    .bc-dot {
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: var(--text-light);
+    }
+    .bc-excerpt {
+      font-size: .85rem;
+      color: var(--text-mid);
+      line-height: 1.8;
+      flex: 1;
+      margin-bottom: 1.25rem;
+    }
+    .bc-link {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      color: var(--forest);
+      font-weight: 700;
+      font-size: .82rem;
+      transition: gap .2s, color .2s;
+      align-self: flex-start;
+    }
+    .bc-link:hover { gap: .55rem; color: var(--coral); }
+    .bc-link svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+
+    /* ─── Footer ─── */
+    footer {
+      background: var(--cream);
+      border-top: 3px solid var(--forest);
+      padding: 3rem 6% 2.5rem;
+      text-align: center;
+    }
+    .ft-social {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .ft-social-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,107,107,.22);
+      color: var(--coral);
+      transition: background .2s, border-color .2s, transform .2s;
+    }
+    .ft-social-link:hover {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #fff;
+      transform: translateY(-3px);
+    }
+    .ft-social-link svg { width: 18px; height: 18px; }
+    .ft-links {
+      list-style: none;
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+    .ft-links a {
+      font-size: .82rem;
+      color: var(--text-mid);
+      font-weight: 500;
+      letter-spacing: .02em;
+      transition: color .2s;
+    }
+    .ft-links a:hover { color: var(--coral); }
+    .ft-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+    .ft-copy { font-size: .75rem; color: var(--text-light); }
+    .ft-top {
+      display: inline-flex;
+      align-items: center;
+      gap: .3rem;
+      font-size: .75rem;
+      font-weight: 700;
+      color: var(--forest);
+      letter-spacing: .04em;
+      transition: gap .2s, color .2s;
+    }
+    .ft-top:hover { color: var(--coral); gap: .5rem; }
+    .ft-top svg { width: 14px; height: 14px; }
+
+
+    /* ─── Responsive ─── */
+    @media (max-width: 1024px) {
+      .blog-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: 68px; left: 0; right: 0;
+        background: var(--cream);
+        flex-direction: column;
+        padding: 1.5rem 6% 2rem;
+        gap: 0;
+        border-bottom: 1px solid rgba(255,107,107,.15);
+        box-shadow: 0 10px 24px rgba(0,0,0,.06);
+      }
+      .nav-links.open { display: flex; }
+      .nav-links li { width: 100%; }
+      .nav-links a {
+        display: block;
+        padding: .875rem 0;
+        border-bottom: 1px solid rgba(0,0,0,.05);
+        font-size: 1rem;
+        color: var(--text-mid);
+      }
+      .nav-links .nav-pill {
+        display: block;
+        text-align: center;
+        margin-top: .75rem;
+        padding: .75rem;
+      }
+      .nav-ham { display: flex; }
+
+      .stats-strip { grid-template-columns: repeat(2, 1fr); }
+      .stat:nth-child(2) { border-right: none; }
+      .stat:nth-child(3) { border-right: 1px solid rgba(255,255,255,.1); }
+
+      #map { height: 420px; }
+      #map-section, #blog { padding: 4rem 5%; }
+
+      .blog-grid {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+        margin: 0 auto;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .stats-strip { grid-template-columns: repeat(2, 1fr); }
+      .stat-n { font-size: 2.2rem; }
+      .hero-title { font-size: clamp(3rem, 13vw, 4.5rem); }
+      nav { padding: 0 4%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ NAVIGATION ═══════════ -->
+<nav>
+  <a href="#" class="nav-brand">Wander <em>With</em> Suzy</a>
+
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#">Home</a></li>
+    <li><a href="#blog">Blog</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="#map-section" class="nav-pill">Explore Map</a></li>
+  </ul>
+
+  <div class="nav-ham" id="navHam" aria-label="Open menu" role="button" tabindex="0">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+
+<!-- ═══════════ HERO ═══════════ -->
+<section id="hero">
+  <div class="hero-blob blob-1"></div>
+  <div class="hero-blob blob-2"></div>
+  <div class="hero-blob blob-3"></div>
+
+  <div class="hero-inner">
+    <p class="hero-eyebrow">Travel &middot; Culture &middot; Food &middot; Adventure</p>
+    <h1 class="hero-title">Wander<br>With <em>Suzy</em></h1>
+    <p class="hero-tagline">Stories From Every Corner of the World.</p>
+    <div class="hero-btns">
+      <a href="#map-section" class="btn-solid">Explore the Map</a>
+      <a href="#blog" class="btn-ghost">Read the Blog</a>
+    </div>
+  </div>
+
+  <div class="scroll-hint">
+    <span class="scroll-hint-text">Scroll</span>
+    <div class="scroll-hint-line"></div>
+  </div>
+</section>
+
+
+<!-- ═══════════ STATS STRIP ═══════════ -->
+<div class="stats-strip">
+  <div class="stat">
+    <span class="stat-n">47</span>
+    <span class="stat-l">Countries</span>
+  </div>
+  <div class="stat">
+    <span class="stat-n">8</span>
+    <span class="stat-l">Featured Pins</span>
+  </div>
+  <div class="stat">
+    <span class="stat-n">200+</span>
+    <span class="stat-l">Stories Written</span>
+  </div>
+  <div class="stat">
+    <span class="stat-n">5</span>
+    <span class="stat-l">Years Wandering</span>
+  </div>
+</div>
+
+
+<!-- ═══════════ MAP SECTION ═══════════ -->
+<section id="map-section">
+  <div class="sec-head">
+    <p class="sec-eye">My World</p>
+    <h2 class="sec-title">Places I've Loved</h2>
+    <p class="sec-sub">Click any pin to discover stories, tips, and photos from the corners of the world closest to my heart.</p>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="culture">Culture</button>
+    <button class="filter-btn" data-filter="food">Food</button>
+    <button class="filter-btn" data-filter="adventure">Adventure</button>
+  </div>
+
+  <div id="map"></div>
+</section>
+
+
+<!-- ═══════════ BLOG SECTION ═══════════ -->
+<section id="blog">
+  <div class="blog-inner">
+    <div class="sec-head">
+      <p class="sec-eye">Latest Stories</p>
+      <h2 class="sec-title">Fresh From the Road</h2>
+      <p class="sec-sub">The latest adventures, honest discoveries, and travel guides from around the world.</p>
+    </div>
+
+    <div class="blog-grid">
+
+      <article class="blog-card">
+        <div class="bc-thumb">
+          <img class="bc-img" src="https://picsum.photos/seed/lisbonalfa/600/400" alt="Lisbon Alfama">
+        </div>
+        <div class="bc-body">
+          <p class="bc-cat">Portugal &middot; Home Base</p>
+          <h3 class="bc-title">Lost in Lisbon's Alfama: A Day Without a Map</h3>
+          <div class="bc-meta">
+            <span>May 12, 2026</span>
+            <div class="bc-dot"></div>
+            <span>7 min read</span>
+          </div>
+          <p class="bc-excerpt">Cobblestoned streets, the echo of fado from an open window, and a pastel de nata still warm from the oven — Alfama gave me everything I didn't know I needed.</p>
+          <a href="posts/lisbon-alfama.html" class="bc-link">
+            Read the Story
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+      </article>
+
+      <article class="blog-card">
+        <div class="bc-thumb">
+          <img class="bc-img" src="https://picsum.photos/seed/tokyotempl/600/400" alt="Tokyo Temples">
+        </div>
+        <div class="bc-body">
+          <p class="bc-cat">Japan &middot; Culture</p>
+          <h3 class="bc-title">Tokyo's Hidden Temples: A Walking Guide for the Curious</h3>
+          <div class="bc-meta">
+            <span>April 28, 2026</span>
+            <div class="bc-dot"></div>
+            <span>9 min read</span>
+          </div>
+          <p class="bc-excerpt">Beneath the neon and the noise, Tokyo hides pocket-sized shrines and moss-covered sanctuaries where time moves at a different pace. Here's how to find them.</p>
+          <a href="posts/tokyo-temples.html" class="bc-link">
+            Read the Story
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+      </article>
+
+      <article class="blog-card">
+        <div class="bc-thumb">
+          <img class="bc-img" src="https://picsum.photos/seed/hanoistreet/600/400" alt="Hanoi Street Food">
+        </div>
+        <div class="bc-body">
+          <p class="bc-cat">Vietnam &middot; Food</p>
+          <h3 class="bc-title">Hanoi Street Food: Everything You Absolutely Must Eat</h3>
+          <div class="bc-meta">
+            <span>April 5, 2026</span>
+            <div class="bc-dot"></div>
+            <span>11 min read</span>
+          </div>
+          <p class="bc-excerpt">From bún chả to bánh mì to the perfect bowl of pho at 7am — navigating Hanoi's Old Quarter by stomach alone is the only strategy you'll ever need.</p>
+          <a href="posts/hanoi-street-food.html" class="bc-link">
+            Read the Story
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer>
+  <div class="ft-social">
+    <a href="#" class="ft-social-link" aria-label="Instagram">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+      </svg>
+    </a>
+    <a href="#" class="ft-social-link" aria-label="YouTube">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.97C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.97A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.41 19.6C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/>
+        <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/>
+      </svg>
+    </a>
+    <a href="#" class="ft-social-link" aria-label="Twitter / X">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.26 5.632zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+      </svg>
+    </a>
+  </div>
+  <ul class="ft-links">
+    <li><a href="#">Home</a></li>
+    <li><a href="blog.html">Blog</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="#">Contact</a></li>
+  </ul>
+  <div class="ft-bottom">
+    <p class="ft-copy">&copy; 2026 Wander With Suzy</p>
+    <a href="#" class="ft-top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+      Back to top
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19V5M5 12l7-7 7 7"/>
+      </svg>
+    </a>
+  </div>
+</footer>
+
+
+<!-- ═══════════ SCRIPTS ═══════════ -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+/* ── Mobile nav ── */
+const ham   = document.getElementById('navHam');
+const links = document.getElementById('navLinks');
+
+ham.addEventListener('click', () => links.classList.toggle('open'));
+ham.addEventListener('keydown', e => { if (e.key === 'Enter') links.classList.toggle('open'); });
+links.querySelectorAll('a').forEach(a => a.addEventListener('click', () => links.classList.remove('open')));
+
+
+/* ── Pin data ── */
+const PINS = [
+  {
+    id: 'lisbon',
+    city: 'Lisbon', country: 'Portugal',
+    lat: 38.7223, lng: -9.1393,
+    cat: 'home', catLabel: 'Home Base',
+    desc: 'Where it all began. Pastéis de nata and golden-hour sunsets.',
+    img: 'https://picsum.photos/seed/lisbonpin/400/260',
+    url: 'posts/lisbon-alfama.html'
+  },
+  {
+    id: 'tokyo',
+    city: 'Tokyo', country: 'Japan',
+    lat: 35.6762, lng: 139.6503,
+    cat: 'culture', catLabel: 'Culture',
+    desc: 'Cherry blossoms and beautiful, controlled chaos.',
+    img: 'https://picsum.photos/seed/tokyopin/400/260',
+    url: 'posts/tokyo-temples.html'
+  },
+  {
+    id: 'bangkok',
+    city: 'Bangkok', country: 'Thailand',
+    lat: 13.7563, lng: 100.5018,
+    cat: 'food', catLabel: 'Food',
+    desc: 'Street food heaven. Every corner is a new flavor.',
+    img: 'https://picsum.photos/seed/bangkokpin/400/260',
+    url: 'posts/bangkok-night-markets.html'
+  },
+  {
+    id: 'marrakech',
+    city: 'Marrakech', country: 'Morocco',
+    lat: 31.6295, lng: -7.9811,
+    cat: 'adventure', catLabel: 'Adventure',
+    desc: 'The souks, the colors, the glorious madness.',
+    img: 'https://picsum.photos/seed/marrakechpin/400/260',
+    url: 'posts/marrakech-souks.html'
+  },
+  {
+    id: 'amalfi',
+    city: 'Amalfi Coast', country: 'Italy',
+    lat: 40.6340, lng: 14.6027,
+    cat: 'culture', catLabel: 'Culture',
+    desc: 'Lemon trees, cliffside drives, and the bluest water.',
+    img: 'https://picsum.photos/seed/amalfipin/400/260',
+    url: 'posts/amalfi-coast.html'
+  },
+  {
+    id: 'hanoi',
+    city: 'Hanoi', country: 'Vietnam',
+    lat: 21.0278, lng: 105.8342,
+    cat: 'food', catLabel: 'Food',
+    desc: 'Motorbikes, steaming pho, and old quarter magic.',
+    img: 'https://picsum.photos/seed/hanoipin/400/260',
+    url: 'posts/hanoi-street-food.html'
+  },
+  {
+    id: 'santorini',
+    city: 'Santorini', country: 'Greece',
+    lat: 36.3932, lng: 25.4615,
+    cat: 'culture', catLabel: 'Culture',
+    desc: 'Blue domes and impossible sunsets.',
+    img: 'https://picsum.photos/seed/santorinipin/400/260',
+    url: 'posts/santorini-after-dark.html'
+  },
+  {
+    id: 'bali',
+    city: 'Bali', country: 'Indonesia',
+    lat: -8.3405, lng: 115.0920,
+    cat: 'adventure', catLabel: 'Adventure',
+    desc: 'Rice terraces at dawn, temple incense, and surf.',
+    img: 'https://picsum.photos/seed/balipin/400/260',
+    url: 'posts/bali-dawn.html'
+  }
+];
+
+
+/* ── Map init ── */
+const map = L.map('map', { scrollWheelZoom: false });
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; <a href="https://openstreetmap.org">OpenStreetMap</a> contributors &copy; <a href="https://carto.com">CARTO</a>',
+  subdomains: 'abcd',
+  maxZoom: 19
+}).addTo(map);
+
+
+/* ── Marker factory ── */
+function makeIcon(cat) {
+  const color = '#FF6B6B'; // coral for all markers per spec
+  return L.divIcon({
+    className: '',
+    html: `<div class="m-wrap">
+             <div class="m-pulse" style="background:${color}"></div>
+             <div class="m-dot"   style="background:${color}"></div>
+           </div>`,
+    iconSize:   [20, 20],
+    iconAnchor: [10, 10],
+    popupAnchor:[0, -14]
+  });
+}
+
+
+/* ── Popup factory ── */
+function makePopup(p) {
+  return `<img class="pc-img" src="${p.img}" alt="${p.city}, ${p.country}" loading="lazy">
+          <div class="pc-body">
+            <p class="pc-place">${p.city}, ${p.country}</p>
+            <p class="pc-desc">${p.desc}</p>
+            <a href="${p.url}" class="pc-link">Read More →</a>
+          </div>`;
+}
+
+
+/* ── Cluster group ── */
+const clusterGroup = L.markerClusterGroup({
+  maxClusterRadius: 60,
+  showCoverageOnHover: false,
+  zoomToBoundsOnClick: true,
+  spiderfyOnMaxZoom: true,
+  animate: true,
+  iconCreateFunction: function (cluster) {
+    return L.divIcon({
+      html: `<div class="cluster-icon">${cluster.getChildCount()}</div>`,
+      className: '',
+      iconSize: [38, 38],
+      iconAnchor: [19, 19]
+    });
+  }
+});
+
+/* ── Add markers ── */
+// Track which marker/popup should open once the flyTo animation settles
+let pendingMarker = null;
+let pendingPopup  = null;
+
+map.on('moveend', function () {
+  if (pendingMarker && pendingPopup) {
+    pendingPopup.setLatLng(pendingMarker.getLatLng()).openOn(map);
+    pendingMarker = null;
+    pendingPopup  = null;
+  }
+});
+
+const markers = PINS.map(p => {
+  const popup = L.popup({ maxWidth: 272 }).setContent(makePopup(p));
+  const m = L.marker([p.lat, p.lng], { icon: makeIcon(p.cat) });
+
+  m.on('click', function () {
+    pendingMarker = m;
+    pendingPopup  = popup;
+    map.flyTo(m.getLatLng(), 6, { animate: true, duration: 0.8 });
+  });
+
+  m._cat = p.cat;
+  clusterGroup.addLayer(m);
+  return m;
+});
+
+map.addLayer(clusterGroup);
+
+// Stagger the drop-in animation for whichever pins are visible after initial fitBounds
+map.once('moveend', function () {
+  setTimeout(function () {
+    document.querySelectorAll('#map .m-wrap').forEach(function (el, i) {
+      el.style.setProperty('--pin-delay', (i * 100) + 'ms');
+    });
+  }, 20);
+});
+
+// Fit all pins into view
+map.fitBounds(
+  L.latLngBounds(PINS.map(p => [p.lat, p.lng])),
+  { padding: [48, 48] }
+);
+
+
+/* ── Filter buttons ── */
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    const f = this.dataset.filter;
+    clusterGroup.clearLayers();
+    markers
+      .filter(m => f === 'all' || m._cat === f)
+      .forEach(m => clusterGroup.addLayer(m));
+  });
+});
+</script>
+<script src="scroll-anim.js"></script>
+
+</body>
+</html>
